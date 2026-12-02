@@ -1405,13 +1405,11 @@ elif page == "Market Watch":
 # 18. VIRTUAL TRADING TERMINAL
 # ============================================================
 
+
 elif page == "Virtual Trading":
 
     st.title("Virtual Trading Terminal")
-
-    st.caption(
-        "Practise investing without using real money."
-    )
+    st.caption("Practise investing without using real money.")
 
     st.metric(
         "Available Virtual Cash",
@@ -1423,35 +1421,36 @@ elif page == "Virtual Trading":
         "No real exchange orders are placed."
     )
 
+    # Keep stock selection OUTSIDE the form
+    symbol = st.selectbox(
+        "Select Stock",
+        get_stock_list(),
+        format_func=lambda x: f"{x} - {MARKET[x]['name']}",
+        key="trading_stock_selector"
+    )
+
+    # Fetch details for the currently selected stock
+    selected_quote = get_stock_quote(symbol)
+
+    if selected_quote is None:
+        st.error("Unable to load this stock's details.")
+        st.stop()
+
+    current_price = float(selected_quote["Price"])
+
+    st.write(f"**Company:** {MARKET[symbol]['name']}")
+    st.write(f"**Sector:** {selected_quote['Sector']}")
+
+    st.metric(
+        "Current Simulated Price",
+        money(current_price),
+        f"{selected_quote['Change %']:+.2f}%"
+    )
+
+    st.divider()
+
+    # Only transaction inputs remain inside the form
     with st.form("trade_form"):
-
-        symbol = st.selectbox(
-            "Select Stock",
-            get_stock_list(),
-            format_func=lambda x: (
-                f"{x} - {MARKET[x]['name']}"
-            )
-        )
-
-        selected_quote = get_stock_quote(symbol)
-
-        current_price = float(
-            selected_quote["Price"]
-        )
-
-        st.write(
-            f"**Company:** {MARKET[symbol]['name']}"
-        )
-
-        st.write(
-            f"**Sector:** {MARKET[symbol]['sector']}"
-        )
-
-        st.metric(
-            "Current Simulated Price",
-            money(current_price),
-            f"{selected_quote['Change %']:+.2f}%"
-        )
 
         action = st.radio(
             "Transaction Type",
@@ -1480,13 +1479,10 @@ elif page == "Virtual Trading":
             ]
         )
 
-        estimated_value = (
-            quantity * current_price
-        )
+        estimated_value = quantity * current_price
 
         st.write(
-            f"**Estimated Order Value:** "
-            f"{money(estimated_value)}"
+            f"**Estimated Order Value:** {money(estimated_value)}"
         )
 
         submitted = st.form_submit_button(
@@ -1504,102 +1500,11 @@ elif page == "Virtual Trading":
         )
 
         if success:
-
             st.success(message)
-
             st.rerun()
-
         else:
-
             st.error(message)
 
-
-# ============================================================
-# 19. MY PORTFOLIO
-# ============================================================
-
-elif page == "My Portfolio":
-
-    st.title("My Investment Portfolio")
-
-    c1, c2, c3 = st.columns(3)
-
-    c1.metric(
-        "Portfolio Value",
-        money(total_value)
-    )
-
-    c2.metric(
-        "Invested Amount",
-        money(invested)
-    )
-
-    c3.metric(
-        "Available Cash",
-        money(available_cash)
-    )
-
-    st.metric(
-        "Unrealized P&L",
-        money(unrealized_pnl)
-    )
-
-    st.metric(
-        "Overall Return",
-        f"{total_return:.2f}%"
-    )
-
-    if holdings:
-
-        rows = []
-
-        for symbol, item in holdings.items():
-
-            quote = get_stock_quote(symbol)
-
-            price = (
-                float(quote["Price"])
-                if quote
-                else item["average_price"]
-            )
-
-            quantity = item["quantity"]
-
-            average_price = item["average_price"]
-
-            rows.append({
-                "Symbol": symbol,
-                "Company": MARKET.get(
-                    symbol, {}
-                ).get("name", symbol),
-                "Quantity": quantity,
-                "Average Cost": average_price,
-                "Current Price": price,
-                "Market Value": quantity * price,
-                "Unrealized P&L": (
-                    price - average_price
-                ) * quantity
-            })
-
-        holdings_df = pd.DataFrame(rows)
-
-        st.dataframe(
-            holdings_df.style.format({
-                "Average Cost": "₹{:,.2f}",
-                "Current Price": "₹{:,.2f}",
-                "Market Value": "₹{:,.2f}",
-                "Unrealized P&L": "₹{:,.2f}"
-            }),
-            use_container_width=True,
-            hide_index=True
-        )
-
-    else:
-
-        st.info(
-            "No stocks in your portfolio. "
-            "Visit Virtual Trading to buy shares."
-        )
 
 
 # ============================================================
